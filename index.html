@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="style.css?v=1">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <div class="app">
@@ -145,6 +145,27 @@
     </div>
   </section>
 
+  <!-- PINEZKA NA MAPIE -->
+  <div class="mapa-modal" id="mapa-modal" hidden>
+    <div class="mapa-top">
+      <div><b id="mapa-tytul">Pinezka</b><div class="small">Przesuń mapę palcem, pinezka zostaje na środku</div></div>
+      <button class="mapa-x" id="mapa-anuluj" aria-label="Zamknij mapę">✕</button>
+    </div>
+    <div class="mapa-wrap">
+      <div id="mapa"></div>
+      <div class="mapa-celownik" id="mapa-celownik">📍</div>
+      <div class="mapa-przyciski">
+        <button type="button" id="mapa-podklad">🛰 Satelita</button>
+        <button type="button" id="mapa-gps">◎ Tu jestem</button>
+      </div>
+    </div>
+    <div class="mapa-dol">
+      <div class="small muted" id="mapa-adres"></div>
+      <label>Nazwa punktu (trafi do PDF) <input type="text" id="mapa-nazwa" maxlength="120" placeholder="np. działka 317/4, Kwietnik"></label>
+      <button class="btn btn-main" id="mapa-ok">📌 Wstaw ten punkt</button>
+    </div>
+  </div>
+
   <div class="toast" id="toast" hidden></div>
 </div>
 
@@ -152,6 +173,6 @@
 <script src="vendor/supabase.js"></script>
 <script src="vendor/pdfmake.min.js" defer></script>
 <script src="vendor/vfs_fonts.js" defer></script>
-<script src="app.js?v=1" defer></script>
+<script src="app.js?v=2" defer></script>
 </body>
 </html>

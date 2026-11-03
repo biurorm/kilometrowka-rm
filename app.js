@@ -1,6 +1,6 @@
 // KILOMETRÓWKA RM: ewidencja przebiegu prywatnego auta do celów służbowych + PDF dla księgowej
 // Dane w bazie Zadań RM (Supabase, to samo logowanie). Bez config.js albo z ?proba: tryb próbny w tej przeglądarce.
-const WERSJA = 'v1';
+const WERSJA = 'v2';
 
 const BAZA_DOMYSLNA = { n: 'Biuro, Szarych Szeregów 2c, Elbląg', lat: 54.18702, lon: 19.40336 };
 const STAWKA_DOMYSLNA = 1.15;
@@ -234,12 +234,14 @@ function wierszPunktu(p, idx, kropka, kropkaKlasa) {
       <div class="punkt-body"><div class="punkt-stale">${esc(idx === 'koniec' ? 'Powrót: ' : '')}${esc(p.n)}
         ${idx === 'start' ? '<small><button type="button" class="link" data-zmien-start>start z innego miejsca</button></small>' : ''}</div></div></div>`;
   }
-  const traf = p.lat != null && p.q !== p.n ? `<div class="punkt-trafienie ok">📍 ${esc(p.n)}</div>`
+  const traf = p.pin && p.lat != null ? '<div class="punkt-trafienie ok">📌 pinezka na mapie</div>'
+    : p.lat != null && p.q !== p.n ? `<div class="punkt-trafienie ok">📍 ${esc(p.n)}</div>`
     : (p.q && p.lat == null ? '<div class="punkt-trafienie" data-traf>szukam adresu…</div>' : '');
   const usun = idx === 'start' ? `<button type="button" class="punkt-usun" data-start-biuro title="Wróć do startu z biura">↺</button>`
     : (S.form.punkty.length > 1 ? `<button type="button" class="punkt-usun" data-usun="${idx}" aria-label="Usuń punkt">✕</button>` : '');
+  const pin = `<button type="button" class="punkt-pin" data-pin="${idx}" title="Postaw pinezkę na mapie" aria-label="Postaw pinezkę na mapie">📍</button>`;
   return `<div class="punkt"><div class="kropka ${kropkaKlasa || ''}">${kropka}</div>
-    <div class="punkt-body"><input type="text" data-p="${idx}" value="${esc(p.q)}" placeholder="${idx === 'start' ? 'Skąd startujesz' : 'Dokąd: adres, miejscowość albo nazwa'}" autocomplete="off" enterkeyhint="done">${traf}</div>${usun}</div>`;
+    <div class="punkt-body"><input type="text" data-p="${idx}" value="${esc(p.q)}" placeholder="${idx === 'start' ? 'Skąd startujesz' : 'Dokąd: adres albo 📍 pinezka'}" autocomplete="off" enterkeyhint="done">${traf}</div>${pin}${usun}</div>`;
 }
 
 function rysujTrase() {
@@ -255,6 +257,8 @@ const punktPo = (idx) => idx === 'start' ? S.form.start : S.form.punkty[Number(i
 $('#trasa').addEventListener('click', (e) => {
   if (e.target.closest('[data-zmien-start]')) { S.form.start = pustyPunkt(); rysujTrase(); $('input[data-p="start"]').focus(); liczKm(); return; }
   if (e.target.closest('[data-start-biuro]')) { S.form.start = punktBazy(); rysujTrase(); liczKm(); return; }
+  const pn = e.target.closest('[data-pin]');
+  if (pn) { zamknijPodpowiedzi(); otworzMape(pn.dataset.pin); return; }
   const u = e.target.closest('[data-usun]');
   if (u) { S.form.punkty.splice(Number(u.dataset.usun), 1); rysujTrase(); liczKm(); return; }
   const w = e.target.closest('[data-wybierz]');
@@ -272,7 +276,7 @@ $('#trasa').addEventListener('mousedown', (e) => { if (e.target.closest('.podpow
 $('#trasa').addEventListener('input', (e) => {
   const inp = e.target.closest('input[data-p]'); if (!inp) return;
   const p = punktPo(inp.dataset.p);
-  p.q = inp.value; p.n = inp.value; p.lat = null; p.lon = null;
+  p.q = inp.value; p.n = inp.value; p.lat = null; p.lon = null; p.pin = false;
   const traf = inp.parentElement.querySelector('.punkt-trafienie'); if (traf) traf.remove();
   szukaj(inp.dataset.p, inp);
 });
@@ -361,6 +365,114 @@ async function wyszukaj(q) {
     return wyn;
   } catch (e) { return []; }
 }
+
+// ----- pinezka: punkt wskazany na mapie (działka bez adresu, pole, parking) -----
+// Mapa przesuwa się pod pinezką na środku, adres podpowiada Photon (reverse), nazwę można zmienić.
+const PODKLADY = {
+  mapa: { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', o: { maxZoom: 19, attribution: '© OpenStreetMap' } },
+  satelita: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', o: { maxZoom: 19, attribution: '© Esri, Maxar' } }
+};
+const M = { mapa: null, warstwa: null, podklad: 'mapa', idx: null, nazwaRecznie: false, nr: 0, t: null };
+
+function wczytajLeaflet() {
+  if (window.L) return Promise.resolve();
+  if (wczytajLeaflet.p) return wczytajLeaflet.p;
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'vendor/leaflet/leaflet.css'; document.head.appendChild(css);
+  wczytajLeaflet.p = new Promise((ok, nie) => {
+    const s = document.createElement('script'); s.src = 'vendor/leaflet/leaflet.js';
+    s.onload = ok; s.onerror = () => { wczytajLeaflet.p = null; nie(new Error('Mapa się nie wczytała, sprawdź internet')); };
+    document.head.appendChild(s);
+  });
+  return wczytajLeaflet.p;
+}
+
+function ustawPodklad(nazwa) {
+  M.podklad = nazwa;
+  if (M.warstwa) M.mapa.removeLayer(M.warstwa);
+  M.warstwa = window.L.tileLayer(PODKLADY[nazwa].url, PODKLADY[nazwa].o).addTo(M.mapa);
+  $('#mapa-podklad').textContent = nazwa === 'mapa' ? '🛰 Satelita' : '🗺 Mapa';
+}
+
+async function otworzMape(idx) {
+  const p = punktPo(idx); if (!p) return;
+  try { await wczytajLeaflet(); } catch (e) { toast(e.message, 4000); return; }
+  M.idx = idx; M.nazwaRecznie = false;
+  // środek: ten punkt, inaczej poprzedni na trasie, inaczej biuro
+  const trasa = [S.form.start, ...S.form.punkty];
+  const poz = idx === 'start' ? 0 : Number(idx) + 1;
+  const znany = p.lat != null ? p : trasa.slice(0, poz).reverse().find(x => x.lat != null) || S.ust.baza;
+  $('#mapa-tytul').textContent = idx === 'start' ? 'Skąd startujesz' : `Punkt ${Number(idx) + 1}`;
+  $('#mapa-nazwa').value = p.lat != null ? (p.n || '') : '';
+  M.nazwaRecznie = p.lat != null && !!p.n;
+  $('#mapa-modal').hidden = false; document.body.style.overflow = 'hidden';
+  if (!M.mapa) {
+    M.mapa = window.L.map('mapa', { zoomControl: true, attributionControl: true });
+    ustawPodklad('mapa');
+    M.mapa.on('movestart', () => { $('#mapa-celownik').classList.add('rusza'); });
+    M.mapa.on('moveend', () => { $('#mapa-celownik').classList.remove('rusza'); podpowiedzAdres(); });
+  }
+  M.mapa.invalidateSize();
+  M.mapa.setView([znany.lat, znany.lon], p.lat != null ? 17 : 14);
+  setTimeout(() => M.mapa.invalidateSize(), 60);
+  podpowiedzAdres();
+}
+
+function zamknijMape() { $('#mapa-modal').hidden = true; document.body.style.overflow = ''; M.idx = null; }
+
+const wspolrzedne = (ll) => `${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}`;
+
+function podpowiedzAdres() {
+  if (!M.mapa || $('#mapa-modal').hidden) return;
+  clearTimeout(M.t);
+  const ll = M.mapa.getCenter(), nr = ++M.nr;
+  $('#mapa-adres').textContent = 'Sprawdzam, co tu jest…';
+  M.t = setTimeout(async () => {
+    const n = await adresZPunktu(ll.lat, ll.lng);
+    if (nr !== M.nr) return;
+    $('#mapa-adres').textContent = n ? '📍 ' + n : '📍 ' + wspolrzedne(ll) + ' (bez adresu)';
+    if (!M.nazwaRecznie) $('#mapa-nazwa').value = n || '';
+  }, 400);
+}
+
+async function adresZPunktu(lat, lon) {
+  try {
+    const r = await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&limit=1`);
+    if (!r.ok) return '';
+    const f = ((await r.json()).features || [])[0]; if (!f) return '';
+    const p = f.properties || {};
+    // za daleko od pinezki (pole, las): adres najbliższego budynku byłby mylący, zostaje miejscowość
+    const [flon, flat] = f.geometry.coordinates;
+    const dalekoM = Math.hypot((flat - lat) * 111320, (flon - lon) * 111320 * Math.cos(lat * Math.PI / 180));
+    const miasto = p.city || p.town || p.village || p.locality || p.county || '';
+    if (dalekoM > 120) return miasto ? `${miasto}, okolice` : '';
+    const ulica = p.street ? p.street + (p.housenumber ? ' ' + p.housenumber : '') : '';
+    const czesci = [];
+    if (p.name && p.name !== p.street && p.name !== miasto) czesci.push(p.name);
+    if (ulica) czesci.push(ulica);
+    if (miasto) czesci.push(miasto);
+    return [...new Set(czesci)].join(', ');
+  } catch (e) { return ''; }
+}
+
+$('#mapa-nazwa').addEventListener('input', () => { M.nazwaRecznie = $('#mapa-nazwa').value.trim() !== ''; });
+$('#mapa-anuluj').addEventListener('click', zamknijMape);
+$('#mapa-podklad').addEventListener('click', () => ustawPodklad(M.podklad === 'mapa' ? 'satelita' : 'mapa'));
+$('#mapa-gps').addEventListener('click', () => {
+  if (!navigator.geolocation) { toast('Ten telefon nie podaje lokalizacji'); return; }
+  toast('Szukam, gdzie jesteś…');
+  navigator.geolocation.getCurrentPosition(
+    (pos) => { M.mapa.setView([pos.coords.latitude, pos.coords.longitude], 17); toast('Jesteś tutaj, popraw pinezkę palcem', 2000); },
+    () => toast('Brak zgody na lokalizację albo brak sygnału GPS', 4000),
+    { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
+  );
+});
+$('#mapa-ok').addEventListener('click', () => {
+  const p = punktPo(M.idx); if (!p) { zamknijMape(); return; }
+  const ll = M.mapa.getCenter();
+  const n = $('#mapa-nazwa').value.trim() || ('Pinezka ' + wspolrzedne(ll));
+  Object.assign(p, { n, q: n, lat: r2(ll.lat * 1000) / 1000, lon: r2(ll.lng * 1000) / 1000, pin: true, staly: false });
+  zamknijMape(); rysujTrase(); liczKm();
+});
 
 async function wczytajMiejsca() {
   try {

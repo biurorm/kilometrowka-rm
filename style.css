@@ -107,6 +107,32 @@ label.check input { width: 22px; height: 22px; accent-color: var(--brand); }
 .punkt-trafienie.ok { color: var(--brand-light); }
 .punkt-usun { background: none; border: 0; color: var(--muted); font-size: 22px; padding: 8px 4px; cursor: pointer; margin-top: 2px; }
 
+.punkt-pin { background: none; border: 0; font-size: 21px; padding: 8px 2px; cursor: pointer; margin-top: 2px; line-height: 1; }
+
+/* PINEZKA NA MAPIE */
+.mapa-modal { position: fixed; inset: 0; z-index: 60; background: var(--bg); display: flex; flex-direction: column; }
+.mapa-top {
+  background: var(--brand); color: #fff; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: max(12px, env(safe-area-inset-top, 12px)) 16px 12px;
+}
+.mapa-top .small { opacity: .85; }
+.mapa-x { background: none; border: 0; color: #fff; font-size: 24px; padding: 4px 8px; cursor: pointer; }
+.mapa-wrap { position: relative; flex: 1; min-height: 0; }
+#mapa { position: absolute; inset: 0; }
+.mapa-celownik {
+  position: absolute; left: 50%; top: 50%; z-index: 500; pointer-events: none; font-size: 40px; line-height: 1;
+  transform: translate(-50%, -100%); filter: drop-shadow(0 3px 3px rgba(0,0,0,.35)); transition: transform .15s;
+}
+.mapa-celownik.rusza { transform: translate(-50%, -125%); }
+.mapa-przyciski { position: absolute; right: 10px; top: 10px; z-index: 500; display: flex; flex-direction: column; gap: 8px; }
+.mapa-przyciski button {
+  background: #fff; border: 0; border-radius: 10px; padding: 9px 12px; font-size: 14px; font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0,0,0,.25); cursor: pointer; font-family: inherit; color: var(--text);
+}
+.mapa-dol { padding: 10px 16px max(12px, env(safe-area-inset-bottom, 12px)); background: var(--card); box-shadow: 0 -2px 8px rgba(0,0,0,.08); }
+.mapa-dol label { margin: 6px 0 0; }
+#mapa-adres { min-height: 18px; }
+
 .podpowiedzi {
   position: absolute; left: 0; right: 0; top: 100%; z-index: 30; background: #fff;
   border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12);
