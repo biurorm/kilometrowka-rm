@@ -1,6 +1,6 @@
 // Service Worker, działanie offline
 // Strategia: najpierw sieć (nowa wersja wchodzi od razu), bez zasięgu z pamięci.
-const CACHE = 'kilometrowka-rm-v2';
+const CACHE = 'kilometrowka-rm-v3';
 const FILES = ['./', './index.html', './style.css', './app.js', './config.js', './manifest.json', './logo.png',
   './vendor/supabase.js', './vendor/pdfmake.min.js', './vendor/vfs_fonts.js', './vendor/leaflet/leaflet.js', './vendor/leaflet/leaflet.css',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];

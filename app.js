@@ -1,6 +1,6 @@
 // KILOMETRÓWKA RM: ewidencja przebiegu prywatnego auta do celów służbowych + PDF dla księgowej
 // Dane w bazie Zadań RM (Supabase, to samo logowanie). Bez config.js albo z ?proba: tryb próbny w tej przeglądarce.
-const WERSJA = 'v2';
+const WERSJA = 'v3';
 
 const BAZA_DOMYSLNA = { n: 'Biuro, Szarych Szeregów 2c, Elbląg', lat: 54.18702, lon: 19.40336 };
 const STAWKA_DOMYSLNA = 1.15;
@@ -497,6 +497,7 @@ function punktyTrasy() {
   return lista;
 }
 
+// continue_straight=false: w punkcie postoju wolno zawrócić jak w Mapach Google (bez tego OSRM objeżdżał pętlą, np. 86,9 zamiast 67,1 km 03.11.2026)
 let nrLiczenia = 0;
 async function liczKm() {
   const pk = punktyTrasy();
@@ -505,7 +506,7 @@ async function liczKm() {
   $('#km-info').textContent = 'Liczę trasę…';
   try {
     const coords = pk.map(p => `${p.lon},${p.lat}`).join(';');
-    const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=false`);
+    const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=false&continue_straight=false`);
     const j = await r.json();
     if (nr !== nrLiczenia) return;
     if (j.code !== 'Ok') throw new Error(j.code);
