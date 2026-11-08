@@ -1,6 +1,6 @@
 // KILOMETRÓWKA RM: ewidencja przebiegu prywatnego auta do celów służbowych + PDF dla księgowej
 // Dane w bazie Zadań RM (Supabase, to samo logowanie). Bez config.js albo z ?proba: tryb próbny w tej przeglądarce.
-const WERSJA = 'v3';
+const WERSJA = 'v4';
 
 const BAZA_DOMYSLNA = { n: 'Biuro, Szarych Szeregów 2c, Elbląg', lat: 54.18702, lon: 19.40336 };
 const STAWKA_DOMYSLNA = 1.15;
@@ -159,10 +159,12 @@ $('#form-logowanie').addEventListener('submit', async (e) => {
 
 async function poZalogowaniu({ user, profil }) {
   S.user = user; S.profil = profil; S.admin = profil.rola === 'admin';
-  S.osoby = S.admin ? await DB.osoby() : [profil];
-  const asystentka = S.osoby.find(o => o.rola === 'asystentka');
-  S.osoba = S.admin && asystentka ? asystentka.id : profil.id;
-  S.ust = await wczytajUst(profil.id);
+  // Od v4 menedżer nie ma własnej kilometrówki: aplikacja pokazuje i zapisuje tylko przejazdy asystentki (Anety)
+  const asystentka = S.admin ? (await DB.osoby()).find(o => o.rola === 'asystentka') : null;
+  S.osoby = [asystentka || profil];
+  S.ja = (asystentka || profil).id;
+  S.osoba = S.ja;
+  S.ust = await wczytajUst(S.ja);
   await wczytajMiejsca();
   $('#ekran-logowanie').hidden = true; $('#tabs').hidden = false; $('#btn-ustawienia').hidden = false;
   nowyFormularz();
@@ -189,7 +191,7 @@ const pustyPunkt = () => ({ n: '', q: '', lat: null, lon: null });
 
 function nowyFormularz(zrodlo, kopia) {
   S.form = {
-    id: null, osoba: S.profil.id, data: dzis(), cel: '', km: '', kmAuto: null, kmReczne: false,
+    id: null, osoba: S.ja, data: dzis(), cel: '', km: '', kmAuto: null, kmReczne: false,
     stawka: S.ust.stawka, start: punktBazy(), punkty: [pustyPunkt()], powrot: true
   };
   if (zrodlo) {
@@ -477,7 +479,7 @@ $('#mapa-ok').addEventListener('click', () => {
 async function wczytajMiejsca() {
   try {
     const ile = new Map();
-    for (const w of await DB.ostatnie(S.profil.id)) {
+    for (const w of await DB.ostatnie(S.ja)) {
       for (const p of w.punkty || []) {
         if (!p.n || p.lat == null) continue;
         if (Math.abs(p.lat - S.ust.baza.lat) < 0.0005 && Math.abs(p.lon - S.ust.baza.lon) < 0.0005) continue;
@@ -764,7 +766,7 @@ $('#btn-udostepnij').addEventListener('click', async () => {
 
 // ===================== USTAWIENIA =====================
 let ustOsoba = null, ustDane = null;
-$('#btn-ustawienia').addEventListener('click', () => otworzUstawienia(S.admin ? S.osoba : S.profil.id));
+$('#btn-ustawienia').addEventListener('click', () => otworzUstawienia(S.ja));
 $('#btn-zamknij-ust').addEventListener('click', () => pokazZakladke(zakladka));
 
 async function otworzUstawienia(osoba) {
@@ -811,8 +813,8 @@ $('#btn-zapisz-ust').addEventListener('click', async () => {
       stawka: Number($('#u-stawka').value.replace(',', '.')) || STAWKA_DOMYSLNA, pracodawca: $('#u-pracodawca').value.trim() || 'Biuro RM Nieruchomości', baza
     };
     await DB.zapiszUstawienia(ustOsoba, u);
-    if (ustOsoba === S.profil.id) {
-      S.ust = await wczytajUst(S.profil.id);
+    if (ustOsoba === S.ja) {
+      S.ust = await wczytajUst(S.ja);
       if (!S.form.id) { S.form.stawka = S.ust.stawka; if (S.form.start.staly) S.form.start = punktBazy(); rysujTrase(); przeliczKwote(); }
     }
     toast('Zapisano dane');
