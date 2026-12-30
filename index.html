@@ -11,20 +11,22 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="rm.css?v=5">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <div class="app">
 
   <header>
-    <div class="header-left">
       <img src="logo.png" alt="RM Nieruchomości" class="header-logo">
       <div class="subtitle">Kilometrówka</div>
-    </div>
-    <div class="header-right">
-      <span class="wersja" data-wersja title="Wersja aplikacji"></span>
+      <nav class="tabs" id="tabs" hidden>
+    <button data-tab="nowy" class="on">➕ Przejazd</button>
+    <button data-tab="lista">📋 Przejazdy</button>
+    <button data-tab="raport">📄 PDF</button>
+  </nav>
+    <span class="wersja" data-wersja title="Wersja aplikacji"></span>
       <button class="icon-btn" id="btn-ustawienia" hidden aria-label="Ustawienia">⚙</button>
-    </div>
   </header>
 
   <div class="banner" id="banner" hidden></div>
@@ -44,14 +46,10 @@
   </section>
 
   <!-- ZAKŁADKI -->
-  <nav class="tabs" id="tabs" hidden>
-    <button data-tab="nowy" class="on">➕ Przejazd</button>
-    <button data-tab="lista">📋 Przejazdy</button>
-    <button data-tab="raport">📄 PDF</button>
-  </nav>
 
   <!-- NOWY PRZEJAZD -->
   <section class="screen" id="ekran-nowy" hidden>
+    <div class="tresc">
     <div class="card">
       <div class="row-between">
         <div class="card-title" id="nowy-tytul">Nowy przejazd</div>
@@ -70,7 +68,9 @@
       <input type="text" id="f-cel" placeholder="np. prezentacja mieszkania, Hetmańska 10" maxlength="200">
     </div>
 
-    <div class="card km-card">
+    </div>
+    <div class="panel-z wynik">
+    <div class="km-card">
       <div class="km-row">
         <div>
           <div class="muted small">Kilometry</div>
@@ -86,10 +86,12 @@
     </div>
 
     <button class="btn btn-main btn-big" id="btn-zapisz">Zapisz przejazd</button>
+    </div>
   </section>
 
   <!-- LISTA -->
   <section class="screen" id="ekran-lista" hidden>
+    <div class="panel-z">
     <div class="miesiac-bar">
       <button class="icon-btn dark" data-mies="-1" aria-label="Poprzedni miesiąc">‹</button>
       <div class="miesiac-nazwa" data-mies-nazwa></div>
@@ -97,23 +99,30 @@
     </div>
     <div class="osoby" data-osoby hidden></div>
     <div class="suma" id="lista-suma"></div>
+    </div>
+    <div class="tresc">
     <div id="lista"></div>
+    </div>
   </section>
 
   <!-- RAPORT -->
   <section class="screen" id="ekran-raport" hidden>
+    <div class="panel-z">
     <div class="miesiac-bar">
       <button class="icon-btn dark" data-mies="-1" aria-label="Poprzedni miesiąc">‹</button>
       <div class="miesiac-nazwa" data-mies-nazwa></div>
       <button class="icon-btn dark" data-mies="1" aria-label="Następny miesiąc">›</button>
     </div>
     <div class="osoby" data-osoby hidden></div>
+    </div>
+    <div class="tresc">
     <div class="card">
       <div class="card-title">Ewidencja przebiegu pojazdu</div>
       <div id="raport-podglad"></div>
       <div class="err" id="raport-braki"></div>
       <button class="btn btn-main btn-big" id="btn-pdf">📄 Pobierz PDF dla księgowej</button>
       <button class="btn btn-ghost" id="btn-udostepnij" hidden>📤 Wyślij PDF (mail, WhatsApp)</button>
+    </div>
     </div>
   </section>
 
@@ -173,6 +182,7 @@
 <script src="vendor/supabase.js"></script>
 <script src="vendor/pdfmake.min.js" defer></script>
 <script src="vendor/vfs_fonts.js" defer></script>
-<script src="app.js?v=4" defer></script>
+<script src="ikony.js?v=5"></script>
+<script src="app.js?v=5" defer></script>
 </body>
 </html>

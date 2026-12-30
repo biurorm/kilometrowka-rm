@@ -1,6 +1,6 @@
 // KILOMETRÓWKA RM: ewidencja przebiegu prywatnego auta do celów służbowych + PDF dla księgowej
 // Dane w bazie Zadań RM (Supabase, to samo logowanie). Bez config.js albo z ?proba: tryb próbny w tej przeglądarce.
-const WERSJA = 'v4';
+const WERSJA = 'v5';
 
 const BAZA_DOMYSLNA = { n: 'Biuro, Szarych Szeregów 2c, Elbląg', lat: 54.18702, lon: 19.40336 };
 const STAWKA_DOMYSLNA = 1.15;
@@ -243,7 +243,7 @@ function wierszPunktu(p, idx, kropka, kropkaKlasa) {
     : (S.form.punkty.length > 1 ? `<button type="button" class="punkt-usun" data-usun="${idx}" aria-label="Usuń punkt">✕</button>` : '');
   const pin = `<button type="button" class="punkt-pin" data-pin="${idx}" title="Postaw pinezkę na mapie" aria-label="Postaw pinezkę na mapie">📍</button>`;
   return `<div class="punkt"><div class="kropka ${kropkaKlasa || ''}">${kropka}</div>
-    <div class="punkt-body"><input type="text" data-p="${idx}" value="${esc(p.q)}" placeholder="${idx === 'start' ? 'Skąd startujesz' : 'Dokąd: adres albo 📍 pinezka'}" autocomplete="off" enterkeyhint="done">${traf}</div>${pin}${usun}</div>`;
+    <div class="punkt-body"><input type="text" data-p="${idx}" value="${esc(p.q)}" placeholder="${idx === 'start' ? 'Skąd startujesz' : 'Dokąd: ulica, miejscowość'}" autocomplete="off" enterkeyhint="done">${traf}</div>${pin}${usun}</div>`;
 }
 
 function rysujTrase() {
